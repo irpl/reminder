@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fab Reminders</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Outfit:wght@300;400;500;600&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0e0f11;
+    --surface: #16181c;
+    --surface2: #1e2026;
+    --border: #2a2d35;
+    --text: #e2e4e9;
+    --text-dim: #8b8f99;
+    --accent: #f0a030;
+    --accent-dim: rgba(240, 160, 48, 0.12);
+    --danger: #e05252;
+    --danger-dim: rgba(224, 82, 82, 0.12);
+    --success: #3dba6c;
+    --success-dim: rgba(61, 186, 108, 0.12);
+    --radius: 10px;
+  }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  header {
+    padding: 2rem 1.5rem 1rem;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+
+  header h1 {
+    font-size: 1.5rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  header h1 span { color: var(--accent); }
+
+  .tabs {
+    display: flex;
+    gap: 0.25rem;
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 0 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .tab {
+    padding: 0.6rem 1rem;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--text-dim);
+    background: none;
+    border: none;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    transition: all 0.2s;
+  }
+
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  main {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 1.25rem 1.5rem 3rem;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* --- Cards --- */
+  .reminder-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1rem 1.25rem;
+    margin-bottom: 0.75rem;
+    transition: border-color 0.2s;
+  }
+
+  .reminder-card:hover { border-color: #3a3d45; }
+  .reminder-card.inactive { opacity: 0.45; }
+
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1rem;
+  }
+
+  .card-title {
+    font-weight: 600;
+    font-size: 1rem;
+    line-height: 1.3;
+  }
+
+  .card-message {
+    font-size: 0.85rem;
+    color: var(--text-dim);
+    margin-top: 0.3rem;
+    white-space: pre-line;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+  }
+
+  .card-schedule {
+    margin-top: 0.65rem;
+    font-size: 0.78rem;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 20px;
+    font-size: 0.72rem;
+    font-weight: 500;
+  }
+
+  .badge-schedule {
+    background: var(--accent-dim);
+    color: var(--accent);
+  }
+
+  .badge-time {
+    background: var(--surface2);
+    color: var(--text-dim);
+  }
+
+  .card-actions {
+    display: flex;
+    gap: 0.35rem;
+    flex-shrink: 0;
+  }
+
+  .btn-icon {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text-dim);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+    transition: all 0.15s;
+  }
+
+  .btn-icon:hover { border-color: var(--text-dim); color: var(--text); }
+  .btn-icon.danger:hover { border-color: var(--danger); color: var(--danger); background: var(--danger-dim); }
+  .btn-icon.success:hover { border-color: var(--success); color: var(--success); background: var(--success-dim); }
+
+  /* --- Form --- */
+  .form-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .form-card h3 {
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 1rem;
+    color: var(--accent);
+  }
+
+  .field { margin-bottom: 0.85rem; }
+
+  .field label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--text-dim);
+    margin-bottom: 0.3rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+
+  .field input, .field select, .field textarea {
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    font: inherit;
+    font-size: 0.88rem;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .field input:focus, .field select:focus, .field textarea:focus {
+    border-color: var(--accent);
+  }
+
+  .field textarea {
+    resize: vertical;
+    min-height: 70px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+  }
+
+  .field select { cursor: pointer; }
+
+  .field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+
+  .form-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 1rem;
+  }
+
+  .btn {
+    padding: 0.55rem 1.25rem;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 500;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #0e0f11;
+  }
+  .btn-primary:hover { filter: brightness(1.1); }
+
+  .btn-ghost {
+    background: var(--surface2);
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+  }
+  .btn-ghost:hover { color: var(--text); border-color: var(--text-dim); }
+
+  /* --- Log --- */
+  .log-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.6rem 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.85rem;
+  }
+
+  .log-row:last-child { border-bottom: none; }
+  .log-title { font-weight: 500; }
+  .log-date { color: var(--text-dim); font-family: 'JetBrains Mono', monospace; font-size: 0.78rem; }
+
+  .empty {
+    text-align: center;
+    padding: 3rem 1rem;
+    color: var(--text-dim);
+    font-size: 0.9rem;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    padding: 0.6rem 1.25rem;
+    background: var(--success);
+    color: #fff;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    opacity: 0;
+    transition: all 0.3s;
+    z-index: 100;
+  }
+
+  .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  .toast.error { background: var(--danger); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1><span>&#9790;</span> Fab Reminders</h1>
+</header>
+
+<div class="tabs">
+  <button class="tab active" data-tab="reminders">Reminders</button>
+  <button class="tab" data-tab="log">Send Log</button>
+</div>
+
+<main>
+  <!-- Reminders panel -->
+  <div class="panel active" id="panel-reminders">
+    <div class="form-card" id="form-card">
+      <h3 id="form-heading">New Reminder</h3>
+      <input type="hidden" id="edit-id">
+      <div class="field">
+        <label>Title</label>
+        <input type="text" id="f-title" placeholder="e.g. Rent">
+      </div>
+      <div class="field">
+        <label>Message / details</label>
+        <textarea id="f-message" placeholder="e.g. JMD$ 100,000&#10;NCB - Name 1234"></textarea>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Schedule</label>
+          <select id="f-type">
+            <option value="days_before_month_end">Days before month end</option>
+            <option value="day_of_month">Day of month</option>
+          </select>
+        </div>
+        <div class="field">
+          <label id="value-label">Days before end</label>
+          <input type="number" id="f-value" min="1" max="28" value="3">
+        </div>
+      </div>
+      <div class="field" style="max-width:50%">
+        <label>Send at (hour, 24h)</label>
+        <input type="number" id="f-hour" min="0" max="23" value="5">
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-primary" id="btn-save">Save</button>
+        <button class="btn btn-ghost" id="btn-cancel" style="display:none">Cancel</button>
+      </div>
+    </div>
+    <div id="reminder-list"></div>
+  </div>
+
+  <!-- Log panel -->
+  <div class="panel" id="panel-log">
+    <div id="log-list"></div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = '/api';
+
+// --- Tabs ---
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    document.getElementById('panel-' + t.dataset.tab).classList.add('active');
+    if (t.dataset.tab === 'log') loadLog();
+  });
+});
+
+// --- Toast ---
+function toast(msg, error = false) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.className = 'toast show' + (error ? ' error' : '');
+  setTimeout(() => el.className = 'toast', 2500);
+}
+
+// --- Schedule label ---
+const typeSelect = document.getElementById('f-type');
+const valueLabel = document.getElementById('value-label');
+typeSelect.addEventListener('change', () => {
+  valueLabel.textContent = typeSelect.value === 'days_before_month_end' ? 'Days before end' : 'Day of month';
+});
+
+// --- Load reminders ---
+async function loadReminders() {
+  const res = await fetch(API + '/reminders');
+  const data = await res.json();
+  const list = document.getElementById('reminder-list');
+
+  if (!data.length) {
+    list.innerHTML = '<div class="empty">No reminders yet. Add one above.</div>';
+    return;
+  }
+
+  list.innerHTML = data.map(r => {
+    const scheduleText = r.schedule_type === 'days_before_month_end'
+      ? `${r.schedule_value}d before month end`
+      : `Day ${r.schedule_value} of month`;
+    const hour = String(r.send_hour).padStart(2, '0') + ':00';
+    const cls = r.active ? '' : ' inactive';
+
+    return `
+      <div class="reminder-card${cls}" data-id="${r.id}">
+        <div class="card-top">
+          <div>
+            <div class="card-title">${esc(r.title)}</div>
+            ${r.message ? `<div class="card-message">${esc(r.message)}</div>` : ''}
+            <div class="card-schedule">
+              <span class="badge badge-schedule">${scheduleText}</span>
+              <span class="badge badge-time">${hour}</span>
+            </div>
+          </div>
+          <div class="card-actions">
+            <button class="btn-icon success" title="Test send" onclick="testSend(${r.id})">&#9993;</button>
+            <button class="btn-icon" title="${r.active ? 'Pause' : 'Activate'}" onclick="toggleReminder(${r.id})">${r.active ? '&#10074;&#10074;' : '&#9654;'}</button>
+            <button class="btn-icon" title="Edit" onclick="editReminder(${r.id})">&#9998;</button>
+            <button class="btn-icon danger" title="Delete" onclick="deleteReminder(${r.id})">&#10005;</button>
+          </div>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// --- CRUD ---
+async function saveReminder() {
+  const editId = document.getElementById('edit-id').value;
+  const payload = {
+    title: document.getElementById('f-title').value.trim(),
+    message: document.getElementById('f-message').value,
+    schedule_type: typeSelect.value,
+    schedule_value: parseInt(document.getElementById('f-value').value),
+    send_hour: parseInt(document.getElementById('f-hour').value),
+    active: true,
+  };
+
+  if (!payload.title) { toast('Title is required', true); return; }
+
+  const url = editId ? `${API}/reminders/${editId}` : `${API}/reminders`;
+  const method = editId ? 'PUT' : 'POST';
+
+  const res = await fetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+
+  if (res.ok) {
+    toast(editId ? 'Updated' : 'Created');
+    resetForm();
+    loadReminders();
+  } else {
+    toast('Save failed', true);
+  }
+}
+
+async function deleteReminder(id) {
+  if (!confirm('Delete this reminder?')) return;
+  const res = await fetch(`${API}/reminders/${id}`, { method: 'DELETE' });
+  if (res.ok) { toast('Deleted'); loadReminders(); }
+}
+
+async function toggleReminder(id) {
+  const res = await fetch(`${API}/reminders/${id}/toggle`, { method: 'POST' });
+  if (res.ok) loadReminders();
+}
+
+async function testSend(id) {
+  toast('Sending test...');
+  const res = await fetch(`${API}/reminders/${id}/test`, { method: 'POST' });
+  if (res.ok) toast('Test sent!');
+  else toast('Send failed', true);
+}
+
+async function editReminder(id) {
+  const res = await fetch(API + '/reminders');
+  const all = await res.json();
+  const r = all.find(x => x.id === id);
+  if (!r) return;
+
+  document.getElementById('edit-id').value = r.id;
+  document.getElementById('f-title').value = r.title;
+  document.getElementById('f-message').value = r.message;
+  typeSelect.value = r.schedule_type;
+  typeSelect.dispatchEvent(new Event('change'));
+  document.getElementById('f-value').value = r.schedule_value;
+  document.getElementById('f-hour').value = r.send_hour;
+  document.getElementById('form-heading').textContent = 'Edit Reminder';
+  document.getElementById('btn-cancel').style.display = '';
+  document.getElementById('form-card').scrollIntoView({ behavior: 'smooth' });
+}
+
+function resetForm() {
+  document.getElementById('edit-id').value = '';
+  document.getElementById('f-title').value = '';
+  document.getElementById('f-message').value = '';
+  typeSelect.value = 'days_before_month_end';
+  typeSelect.dispatchEvent(new Event('change'));
+  document.getElementById('f-value').value = '3';
+  document.getElementById('f-hour').value = '5';
+  document.getElementById('form-heading').textContent = 'New Reminder';
+  document.getElementById('btn-cancel').style.display = 'none';
+}
+
+// --- Log ---
+async function loadLog() {
+  const res = await fetch(API + '/log');
+  const data = await res.json();
+  const list = document.getElementById('log-list');
+
+  if (!data.length) {
+    list.innerHTML = '<div class="empty">No messages sent yet.</div>';
+    return;
+  }
+
+  list.innerHTML = data.map(r => `
+    <div class="log-row">
+      <span class="log-title">${esc(r.reminder_title)}</span>
+      <span class="log-date">${r.sent_at}</span>
+    </div>`).join('');
+}
+
+// --- Util ---
+function esc(s) {
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+// --- Init ---
+document.getElementById('btn-save').addEventListener('click', saveReminder);
+document.getElementById('btn-cancel').addEventListener('click', resetForm);
+loadReminders();
+</script>
+</body>
+</html>
